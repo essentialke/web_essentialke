@@ -421,7 +421,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, computed } from "vue";
+import { ref, onMounted, onUnmounted, computed, watch } from "vue";
 import { useCartStore } from "../stores/cart";
 import { useUserStore } from "../stores/user";
 import { useRouter } from "vue-router";
@@ -459,17 +459,30 @@ const isPlacingOrder = ref(false);
 const discountError = ref("");
 const discountMessage = ref("");
 const appliedCoupon = ref(null);
+const itemsInCategory = (category) =>
+    cartStore.cartItems.filter((item) => item.product?.category === category);
+const categoryCouponError = (category) => `This coupon applies only to items in ${category}.`;
 const appliedDiscount = computed(() => {
     if (!appliedCoupon.value) return 0;
-    const { type, value } = appliedCoupon.value;
-    const discount = type === "percentage" ? cartStore.subtotal * value / 100 : value;
-    return Math.min(cartStore.subtotal, Math.max(0, discount));
+    const { type, value, category } = appliedCoupon.value;
+    const subtotal = category
+        ? cartStore.subtotalForItems(itemsInCategory(category))
+        : cartStore.subtotal;
+    const discount = type === "percentage" ? subtotal * value / 100 : value;
+    return Math.min(subtotal, Math.max(0, discount));
 });
 const removeDiscount = () => {
     appliedCoupon.value = null;
     discountError.value = "";
     discountMessage.value = "";
 };
+watch(() => appliedCoupon.value?.category && !itemsInCategory(appliedCoupon.value.category).length, (ineligible) => {
+    if (ineligible) {
+        const { category } = appliedCoupon.value;
+        removeDiscount();
+        discountError.value = categoryCouponError(category);
+    }
+});
 
 // Payment status tracking
 const showPaymentStatus = ref(false);
@@ -538,8 +551,15 @@ const applyDiscountCode = async () => {
         const response = await axios.get(`/discountcodes/validate/${encodeURIComponent(code)}`);
 
         if (response.data.valid && ["fixed", "percentage"].includes(response.data.discountCode?.type) && Number.isFinite(response.data.discountCode.value) && response.data.discountCode.value >= 0) {
-            appliedCoupon.value = response.data.discountCode;
-            discountMessage.value = `Coupon ${code} applied.`;
+            const coupon = response.data.discountCode;
+            if (coupon.category && !itemsInCategory(coupon.category).length) {
+                discountError.value = categoryCouponError(coupon.category);
+                return;
+            }
+            appliedCoupon.value = coupon;
+            discountMessage.value = coupon.category
+                ? `Coupon ${code} applied to ${coupon.category} items.`
+                : `Coupon ${code} applied.`;
         } else {
             discountError.value = "Invalid or expired coupon code.";
         }

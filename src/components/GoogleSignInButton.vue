@@ -13,7 +13,8 @@ import { onMounted, ref } from "vue";
 const emit = defineEmits(["credential", "error"]);
 const buttonContainer = ref(null);
 const configurationError = ref(false);
-const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+const clientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID || "").trim();
+const isValidClientId = /^\d+-[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(clientId);
 
 const loadGoogleScript = () =>
     new Promise((resolve, reject) => {
@@ -35,7 +36,7 @@ const loadGoogleScript = () =>
     });
 
 onMounted(async () => {
-    if (!clientId) {
+    if (!isValidClientId) {
         configurationError.value = true;
         return;
     }

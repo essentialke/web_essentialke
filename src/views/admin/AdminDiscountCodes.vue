@@ -13,7 +13,7 @@
         <p class="mb-4 text-gray-600">The most recently saved active coupon appears in the welcome popup when customers sign in. Future and expired coupons are hidden.</p>
         <p v-if="errorMessage" role="alert" class="mb-4 text-red-600">{{ errorMessage }}</p>
         <p v-if="!discountCodes.length" class="mb-4 text-gray-600">No coupons yet. Create a code and set the percentage off to get started.</p>
-        <Table :headers="discountCodeHeaders" :items="discountCodes" :total-items="discountCodes.length">
+        <Table :headers="discountCodeHeaders" :items="discountCodeRows" :total-items="discountCodes.length">
             <template #actions="{ item }">
                 <div class="flex items-center space-x-2">
                     <button
@@ -48,6 +48,7 @@
                 :discountCode="editingDiscountCode"
                 :saving="saving"
                 :existing-codes="discountCodes.map((coupon) => coupon.code)"
+                :categories="categories"
                 @save="saveDiscountCode"
                 @cancel="closeModal"
             />
@@ -56,13 +57,23 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
+import { computed, ref, onMounted } from "vue";
 import axios from "axios";
 import Modal from "../../components/Modal.vue";
 import DiscountCodeForm from "../../components/admin/DiscountCodeForm.vue";
 import Table from "../../components/admin/Table.vue";
+import { activeLeafCategories, collectionCategories, copyDefaultCategories } from "../../config/catalog";
 
 const discountCodes = ref([]);
+const discountCodeRows = computed(() => discountCodes.value.map((coupon) => ({
+    ...coupon,
+    categoryLabel: coupon.category || "All categories",
+})));
+const categoryCatalog = ref(copyDefaultCategories());
+const categories = computed(() => {
+    const collectionIds = new Set(collectionCategories(categoryCatalog.value).map((category) => category.id));
+    return activeLeafCategories(categoryCatalog.value).filter((category) => !collectionIds.has(category.id));
+});
 const showModal = ref(false);
 const editingDiscountCode = ref(null);
 const saving = ref(false);
@@ -71,6 +82,7 @@ const errorMessage = ref("");
 const discountCodeHeaders = ref([
     { title: "ID", key: "id" },
     { title: "Code", key: "code" },
+    { title: "Category", key: "categoryLabel" },
     { title: "Type", key: "type" },
     { title: "Value", key: "value" },
     { title: "Valid From", key: "validFrom" },
@@ -80,8 +92,18 @@ const discountCodeHeaders = ref([
 ]);
 
 onMounted(async () => {
-    await fetchDiscountCodes();
+    await Promise.all([fetchDiscountCodes(), fetchCategories()]);
 });
+
+async function fetchCategories() {
+    try {
+        const response = await axios.get("/contents/categories");
+        const catalog = response.data.content?.categories;
+        if (Array.isArray(catalog)) categoryCatalog.value = catalog;
+    } catch (error) {
+        console.error("Error fetching coupon categories:", error);
+    }
+}
 
 async function fetchDiscountCodes() {
     try {
