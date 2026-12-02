@@ -3,7 +3,7 @@ import { ref, onMounted, onBeforeUnmount, computed, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import axios from "axios";
 import ProductCard from "../components/ProductCard.vue";
-import { activeLeafCategories, copyDefaultCategories } from "../config/catalog";
+import { copyDefaultCategories, storefrontProductCategories } from "../config/catalog";
 
 const route = useRoute();
 
@@ -129,16 +129,15 @@ async function fetchCategories() {
             response.data.content &&
             response.data.content.categories
         ) {
-            // Get only active categories
-            categories.value = activeLeafCategories(response.data.content.categories);
+            categories.value = storefrontProductCategories(response.data.content.categories);
         } else {
             // Fallback to default categories if none are found
-            categories.value = activeLeafCategories(copyDefaultCategories());
+            categories.value = storefrontProductCategories(copyDefaultCategories());
         }
     } catch (error) {
         console.error("Error fetching categories:", error);
         // Fallback to default categories if there's an error
-        categories.value = activeLeafCategories(copyDefaultCategories());
+        categories.value = storefrontProductCategories(copyDefaultCategories());
     }
 }
 
@@ -272,6 +271,7 @@ watch(
                     class="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900 tracking-tight"
                 >
                     <template v-if="selectedCollection">{{ selectedCollection }}</template>
+                    <template v-else-if="selectedCategory">{{ selectedCategory }}</template>
                     <template v-else>
                         Explore jewelry
                         <span class="block text-base md:text-lg font-normal text-gray-600 mt-2">
@@ -476,8 +476,9 @@ watch(
                             <!-- Categories List -->
                             <div class="space-y-1 -mt-3 pl-1">
                                 <!-- All Categories Option -->
-                                <div
-                                    @click="selectCategory('')"
+                                <a
+                                    href="/products"
+                                    @click.left.exact.prevent="selectCategory('')"
                                     :class="[
                                         'category-link',
                                         !selectedCategory
@@ -503,13 +504,14 @@ watch(
                                         </svg>
                                     </span>
                                     All Categories
-                                </div>
+                                </a>
 
                                 <!-- Individual Categories -->
-                                <div
+                                <a
                                     v-for="category in categories"
                                     :key="category.id"
-                                    @click="selectCategory(category.name)"
+                                    :href="`/products?${new URLSearchParams({ category: category.name })}`"
+                                    @click.left.exact.prevent="selectCategory(category.name)"
                                     :class="[
                                         'category-link',
                                         selectedCategory === category.name
@@ -537,7 +539,7 @@ watch(
                                         </svg>
                                     </span>
                                     {{ category.name }}
-                                </div>
+                                </a>
                             </div>
 
                             <div class="border-t border-gray-200 my-4"></div>
