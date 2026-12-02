@@ -59,13 +59,13 @@ const isCollectionCategory = (category) => {
 const categoryTiles = computed(() => catalogCategories.value.filter((category) => isStorefrontCategory(category) && !isCollectionCategory(category)).map((category, index) => ({
     id: category.id,
     name: category.name,
-    image: productImage(matchingProduct(category.name || "", index)),
+    image: category.featuredImage || productImage(matchingProduct(category.name || "", index)),
 })));
 const collectionTiles = computed(() => collectionCategories(catalogCategories.value).map((collection, index) => ({
     id: collection.id,
     queryName: collection.name,
     name: collection.name.replace(/ Collection$/i, ""),
-    image: productImage(catalogProducts.value.find((product) => product.collection === collection.name) || matchingProduct(collection.name, index + 6)),
+    image: collection.featuredImage || productImage(catalogProducts.value.find((product) => product.collection === collection.name) || matchingProduct(collection.name, index + 6)),
 })));
 const displayedBestSellers = computed(() => bestSellers.value.length ? bestSellers.value : catalogProducts.value.slice(0, 8));
 const giftImage = computed(() => productImage(matchingProduct("Gift Set", 0)) || productImage(catalogProducts.value[0]));
