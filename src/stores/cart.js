@@ -11,8 +11,8 @@ export const useCartStore = defineStore("cart", {
     cartItemCount: (state) => {
       return state.cartItems.reduce((total, item) => total + item.quantity, 0);
     },
-    subtotal: (state) => {
-      return state.cartItems.reduce(
+    subtotalForItems: () => (items) => {
+      return items.reduce(
         (total, item) => total + item.quantity * (
           Number(item.product?.salePrice) > 0 && Number(item.product?.salePrice) < Number(item.product?.price)
             ? Number(item.product.salePrice)
@@ -21,6 +21,7 @@ export const useCartStore = defineStore("cart", {
         0,
       );
     },
+    subtotal: (state) => state.subtotalForItems(state.cartItems),
     total: (state) => {
       return state.subtotal;
     },

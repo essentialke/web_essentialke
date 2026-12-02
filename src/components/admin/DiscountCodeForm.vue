@@ -30,6 +30,24 @@
         </div>
 
         <div>
+            <label for="coupon-category" class="block text-sm font-medium text-gray-700">Category</label>
+            <select
+                id="coupon-category"
+                v-model="formData.category"
+                :disabled="saving"
+                class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary focus:border-primary sm:text-sm"
+            >
+                <option :value="null">All categories</option>
+                <option v-if="formData.category && !categories.some((category) => category.name === formData.category)" :value="formData.category">
+                    {{ formData.category }}
+                </option>
+                <option v-for="category in categories" :key="category.id" :value="category.name">
+                    {{ category.name }}
+                </option>
+            </select>
+        </div>
+
+        <div>
             <label for="type" class="block text-sm font-medium text-gray-700"
                 >Type</label
             >
@@ -139,6 +157,7 @@ const props = defineProps({
     discountCode: Object,
     saving: Boolean,
     existingCodes: { type: Array, default: () => [] },
+    categories: { type: Array, default: () => [] },
 });
 
 const emit = defineEmits(["save", "cancel"]);
@@ -146,6 +165,7 @@ const emit = defineEmits(["save", "cancel"]);
 const isEditing = ref(false);
 const formData = ref({
     code: "",
+    category: null,
     type: "percentage",
     value: null,
     validFrom: null,
@@ -180,6 +200,7 @@ onMounted(() => {
 
         formData.value = {
             ...props.discountCode,
+            category: props.discountCode.category ?? null,
             validFrom: props.discountCode.validFrom
                 ? toLocalDateTime(props.discountCode.validFrom)
                 : null,
@@ -197,6 +218,7 @@ watch(
             isEditing.value = true;
             formData.value = {
                 ...newDiscountCode,
+                category: newDiscountCode.category ?? null,
                 validFrom: newDiscountCode.validFrom
                     ? toLocalDateTime(newDiscountCode.validFrom)
                     : null,
@@ -208,6 +230,7 @@ watch(
             isEditing.value = false;
             formData.value = {
                 code: "",
+                category: null,
                 type: "percentage",
                 value: null,
                 validFrom: null,
@@ -251,9 +274,9 @@ const validateForm = () => {
 
 const onSubmit = () => {
     if (!props.saving && validateForm()) {
-        const { code, type, value, validFrom, validUntil, isActive } = formData.value;
+        const { code, category, type, value, validFrom, validUntil, isActive } = formData.value;
         emit("save", {
-            code: code.trim(), type, value, isActive,
+            code: code.trim(), category, type, value, isActive,
             validFrom: validFrom ? new Date(validFrom).toISOString() : null,
             validUntil: validUntil ? new Date(validUntil).toISOString() : null,
         });

@@ -81,7 +81,9 @@ onBeforeUnmount(() => {
                 <button ref="closeButton" type="button" class="coupon-close" aria-label="Close offer" @click="close">&times;</button>
                 <p class="eyebrow">A little something for you</p>
                 <h2 id="coupon-title">{{ coupon.type === 'percentage' ? `${coupon.value}% off` : `KES ${coupon.value} off` }}</h2>
-                <p id="coupon-description">Welcome to Essential. Use this code at checkout for a little more meaning in your next piece.</p>
+                <p id="coupon-description">
+                    {{ coupon.category ? `Use this code at checkout on items in ${coupon.category}.` : "Welcome to Essential. Use this code at checkout for a little more meaning in your next piece." }}
+                </p>
                 <label for="welcome-coupon">Your coupon code</label>
                 <input id="welcome-coupon" ref="codeInput" :value="coupon.code" readonly @focus="$event.target.select()" />
                 <p v-if="coupon.validUntil" class="expiry">Valid until {{ new Date(coupon.validUntil).toLocaleString() }}.</p>
