@@ -154,23 +154,28 @@ onBeforeUnmount(() => {
         <HeroSkeleton v-if="loading.hero" />
         <HeroSection v-else :content="heroContent" />
         <div class="homepage-flow">
-            <section class="category-section" aria-labelledby="category-heading">
+            <section class="category-section" aria-labelledby="category-heading" :aria-busy="categoryLoading">
                 <div class="compact-heading">
                     <p class="kicker">Find your piece</p>
                     <h2 id="category-heading">Shop by category</h2>
                 </div>
-                <div v-if="categoryLoading" class="category-row skeleton-categories" aria-hidden="true">
-                    <div v-for="n in 6" :key="n"><SkeletonBlock class="category-image" /><SkeletonBlock class="category-label-skeleton" /></div>
-                </div>
-                <div v-else class="category-rail">
-                    <button v-if="canScrollCategoryLeft" class="category-arrow category-arrow-left" type="button" aria-label="Scroll categories left" @click="scrollCategories(-1)">‹</button>
-                    <nav ref="categoryRowRef" class="category-row" aria-label="Shop by category" @scroll="updateCategoryScrollState">
-                        <RouterLink v-for="category in categoryTiles" :key="category.name" :to="{ path: '/products', query: { category: category.name } }">
-                            <span class="category-image"><img v-if="category.image" :src="resolveAssetUrl(category.image, { width: 320 })" :srcset="createImageSrcSet(category.image, [160, 240, 320])" sizes="132px" alt="" loading="lazy" /></span>
-                            <span>{{ category.name }}</span>
-                        </RouterLink>
-                    </nav>
-                    <button v-if="canScrollCategoryRight" class="category-arrow category-arrow-right" type="button" aria-label="Scroll categories right" @click="scrollCategories(1)">›</button>
+                <div class="category-rail">
+                    <div v-if="categoryLoading" class="category-row skeleton-categories" aria-hidden="true">
+                        <div v-for="category in categoryTiles" :key="category.id">
+                            <SkeletonBlock class="category-image" />
+                            <SkeletonBlock class="category-label-skeleton" />
+                        </div>
+                    </div>
+                    <template v-else>
+                        <button v-if="canScrollCategoryLeft" class="category-arrow category-arrow-left" type="button" aria-label="Scroll categories left" @click="scrollCategories(-1)">‹</button>
+                        <nav ref="categoryRowRef" class="category-row" aria-label="Shop by category" @scroll="updateCategoryScrollState">
+                            <RouterLink v-for="category in categoryTiles" :key="category.name" :to="{ path: '/products', query: { category: category.name } }">
+                                <span class="category-image"><img v-if="category.image" :src="resolveAssetUrl(category.image, { width: 320 })" :srcset="createImageSrcSet(category.image, [160, 240, 320])" sizes="132px" alt="" loading="lazy" /></span>
+                                <span>{{ category.name }}</span>
+                            </RouterLink>
+                        </nav>
+                        <button v-if="canScrollCategoryRight" class="category-arrow category-arrow-right" type="button" aria-label="Scroll categories right" @click="scrollCategories(1)">›</button>
+                    </template>
                 </div>
             </section>
 
@@ -191,12 +196,15 @@ onBeforeUnmount(() => {
                 </div>
             </section>
 
-            <section v-if="collectionTiles.length" class="collections" aria-labelledby="collections-heading">
+            <section v-if="collectionTiles.length" class="collections" aria-labelledby="collections-heading" :aria-busy="categoryLoading">
                 <div class="section-heading">
                     <div><p class="kicker">Stories you can wear</p><h2 id="collections-heading">Explore collections</h2></div>
                     <RouterLink to="/products">View all pieces <span>→</span></RouterLink>
                 </div>
-                <div class="collection-grid">
+                <div v-if="categoryLoading" class="collection-grid" aria-hidden="true">
+                    <SkeletonBlock v-for="collection in collectionTiles" :key="collection.id" class="skeleton-collection" />
+                </div>
+                <div v-else class="collection-grid">
                     <RouterLink v-for="collection in collectionTiles" :key="collection.id" :to="{ path: '/products', query: { collection: collection.queryName } }" class="collection-card">
                         <img v-if="collection.image" :src="resolveAssetUrl(collection.image, { width: 720 })" :srcset="createImageSrcSet(collection.image, [320, 480, 720])" sizes="(max-width: 900px) 50vw, 25vw" :alt="`${collection.name} collection`" loading="lazy" />
                         <div><p>{{ collection.name }}</p><span>Discover the pieces in this collection</span></div>
@@ -204,9 +212,19 @@ onBeforeUnmount(() => {
                 </div>
             </section>
 
-            <section class="reviews">
+            <section class="reviews" :aria-busy="loading.testimonials">
                 <div class="review-heading"><p class="kicker">Worn and loved</p><h2>Loved by Our Customers</h2></div>
-                <div v-if="loading.testimonials" class="review-skeleton-grid" aria-hidden="true"><div v-for="n in 3" :key="n" class="review-skeleton"><SkeletonBlock class="review-stars-skeleton" /><SkeletonBlock /><SkeletonBlock /><SkeletonBlock class="review-short-skeleton" /><SkeletonBlock class="review-name-skeleton" /></div></div>
+                <div v-if="loading.testimonials" class="review-carousel" aria-hidden="true">
+                    <div class="review-grid">
+                        <article v-for="n in 3" :key="n" class="review-skeleton">
+                            <SkeletonBlock class="review-stars-skeleton" />
+                            <SkeletonBlock />
+                            <SkeletonBlock />
+                            <SkeletonBlock class="review-short-skeleton" />
+                            <SkeletonBlock class="review-name-skeleton" />
+                        </article>
+                    </div>
+                </div>
                 <div v-else class="review-carousel" @mouseenter="stopTestimonials" @mouseleave="startTestimonials">
                     <div class="review-grid" :style="carouselStyle" @transitionend="normalizeCarousel">
                         <article v-for="(testimonial, index) in carouselItems" :key="`${testimonial.id || testimonial.name}-${index}`">
@@ -224,10 +242,24 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.skeleton-collection{aspect-ratio:4/5;border-radius:0}.skeleton-categories>div{width:132px;max-width:100%;display:flex;flex-direction:column;align-items:center;gap:11px;min-width:0}.category-label-skeleton{height:14px;width:72px}.gift-skeleton{height:100%;min-height:500px;border-radius:0}.review-skeleton-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;padding:0 54px}.review-skeleton{min-height:438px;padding:38px;background:#fff;display:flex;flex-direction:column;gap:16px;border:1px solid #e7e0d6}.review-stars-skeleton{width:90px;margin-bottom:22px}.review-short-skeleton{width:65%}.review-name-skeleton{width:45%;margin-top:auto}
+.skeleton-collection { aspect-ratio: 4 / 5; border-radius: 0; }
+.skeleton-categories { width: 100%; }
+.skeleton-categories > div {
+    flex: 0 0 120px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 11px;
+}
+.category-label-skeleton { height: 12px; width: 60%; margin-block: 3px; }
+.gift-skeleton { height: 100%; min-height: 500px; border-radius: 0; }
+.review-skeleton { gap: 16px; }
+.review-stars-skeleton { width: 68px; margin-bottom: 16px; }
+.review-short-skeleton { width: 65%; }
+.review-name-skeleton { width: 45%; margin-top: auto; }
 @media(max-width:900px){.gift-skeleton{min-height:420px}}
-@media(max-width:800px){.review-skeleton-grid{grid-template-columns:1fr;padding:0 42px}.review-skeleton{min-height:370px}.review-skeleton:not(:first-child){display:none}}
-@media(max-width:640px){.skeleton-categories>div{flex:0 0 clamp(104px,29vw,120px)}.review-skeleton-grid{padding:0 32px}.review-skeleton{min-height:250px;padding:20px 16px}}
+@media(max-width:800px){.review-skeleton:not(:first-child){display:none}}
+@media(max-width:640px){.skeleton-categories>div{flex-basis:clamp(104px,29vw,120px);gap:7px}}
 @media(max-width:520px){.gift-skeleton{min-height:240px;height:240px}}
 
 .home{background:#f7f3ed;color:#1a1a1a}.benefit-strip{max-width:1440px;margin:auto;padding:28px 4vw;display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid #ddd4c7}.benefit{display:flex;justify-content:center;align-items:center;gap:13px;border-right:1px solid #ddd4c7}.benefit:last-child{border:0}.benefit>span{width:34px;height:34px;border:1px solid #b08d57;border-radius:50%;display:grid;place-items:center;color:#9c7945}.benefit b,.benefit small{display:block}.benefit b{font-size:9px;text-transform:uppercase;letter-spacing:.15em}.benefit small{font-size:10px;color:#777;margin-top:4px}.category-row{display:flex;justify-content:center;gap:42px;padding:25px 20px;border-bottom:1px solid #ddd4c7;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none}.category-row::-webkit-scrollbar{display:none}.category-row a{white-space:nowrap;font:italic 16px Georgia,serif;color:#4d4942}.category-row a:hover{color:#a17e49}.story-banner{display:grid;grid-template-columns:1.05fr .95fr;background:#24231f;color:#f7f3ed;min-height:610px}.story-visual{position:relative;overflow:hidden;background:radial-gradient(circle at 55% 40%,#c8a76e 0 8%,#8c704b 9% 24%,#3b352b 48%,#24231f 72%);display:grid;place-items:center}.story-visual:after{content:"";position:absolute;width:250px;height:330px;border:1px solid rgba(231,199,137,.55);border-radius:48% 48% 43% 43%;box-shadow:0 0 0 30px rgba(176,141,87,.08),0 0 80px rgba(201,164,92,.35)}.story-visual span{font:44px Georgia;color:#e4c889;letter-spacing:.3em;margin-left:.3em}.story-copy{padding:90px 8vw 80px 7vw;display:flex;flex-direction:column;justify-content:center}.kicker{font-size:9px;letter-spacing:.24em;text-transform:uppercase;color:#b08d57;margin-bottom:18px}.story-copy h2,.review-heading h2{font:400 clamp(35px,4vw,54px)/1.12 Georgia,serif}.story-copy h2 em{color:#c9a86c;font-weight:400}.story-copy>p:not(.kicker){font-size:13px;color:#c8c3b9;line-height:1.9;max-width:530px;margin:28px 0}.story-copy a{font-size:9px;letter-spacing:.18em;text-transform:uppercase;border-bottom:1px solid #a98851;align-self:flex-start;padding-bottom:7px}.reviews{padding:105px 5vw;max-width:1440px;margin:auto}.review-heading{text-align:center;margin-bottom:50px}.review-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}.review-grid article{background:#fbf9f5;border:1px solid #e1d9ce;padding:38px}.stars{color:#ae8b53;font-size:11px;letter-spacing:.12em}.review-grid blockquote{font:italic 19px/1.6 Georgia,serif;margin:22px 0 34px}.review-grid footer{display:flex;justify-content:space-between;align-items:center;font-size:9px;letter-spacing:.12em}.review-grid footer span{color:#6b7b55}.press{text-align:center;border-top:1px solid #ded6cb;padding:60px 20px 75px}.press>p{font-size:8px;letter-spacing:.25em;text-transform:uppercase;color:#8b8175}.press>div{display:flex;justify-content:center;align-items:center;gap:6vw;margin:30px 0;color:#77716a}.press>div span{font:bold 20px Georgia,serif}.press>div span:nth-child(3){font:700 14px Arial}.press blockquote{font:italic 18px Georgia,serif;color:#514c45}@media(max-width:800px){.benefit-strip{grid-template-columns:repeat(2,1fr);gap:22px 0}.benefit:nth-child(2){border:0}.category-row{justify-content:flex-start}.story-banner{grid-template-columns:1fr}.story-visual{min-height:390px}.story-copy{padding:65px 24px}.review-grid{grid-template-columns:1fr}.reviews{padding:75px 20px}.press>div{gap:22px;flex-wrap:wrap}}
