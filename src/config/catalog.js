@@ -25,6 +25,18 @@ export const copyDefaultCategories = () =>
 export const isStorefrontCategory = (category) => category?.status === "active" &&
     ![category.slug, category.name].some(value => /^chains?$/i.test(value?.trim() || ""));
 
+export const storefrontProductCategories = (categories) => {
+    const byId = new Map(categories.map((category) => [category.id, category]));
+    return categories.filter((category) => {
+        const visited = new Set();
+        for (let parent = category; parent && !visited.has(parent.id); parent = byId.get(parent.parentId)) {
+            if (parent.slug === "collections") return false;
+            visited.add(parent.id);
+        }
+        return isStorefrontCategory(category);
+    });
+};
+
 export const activeLeafCategories = (categories) =>
     categories.filter(
         (category) =>
