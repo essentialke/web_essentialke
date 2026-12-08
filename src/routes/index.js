@@ -227,9 +227,15 @@ const router = createRouter({
   scrollBehavior(to, from, savedPosition) {
     if (savedPosition) {
       return savedPosition;
-    } else {
-      return { top: 0 };
     }
+    if (to.path === "/" && to.hash === "#bestsellers") {
+      return {
+        el: to.hash,
+        top: document.querySelector(".site-header")?.offsetHeight ?? 0,
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      };
+    }
+    return { top: 0 };
   },
 });
 

@@ -3,7 +3,10 @@ import { computed, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import { createImageSrcSet, resolveAssetUrl } from "../../utils/assetUrl";
 
-const props = defineProps({ content: { type: Object, default: null } });
+const props = defineProps({
+    content: { type: Object, default: null },
+    ctaDestination: String,
+});
 const slide = computed(() => props.content?.rightSection?.slides?.[0]);
 const fallbackImage = "/essential-hero.jpg";
 const useFallbackImage = ref(false);
@@ -41,7 +44,7 @@ const description = computed(() => {
 const eyebrow = computed(() => props.content?.eyebrow || "Signature collection");
 const cta = computed(() => ({
     label: props.content?.cta?.label || "Shop now",
-    route: props.content?.cta?.route || "/products",
+    route: props.ctaDestination || props.content?.cta?.route || "/products",
 }));
 </script>
 
