@@ -11,7 +11,7 @@
         </div>
 
         <p class="mb-4 text-gray-600">The most recently saved active coupon appears in the welcome popup when customers sign in. Future and expired coupons are hidden.</p>
-        <p v-if="errorMessage" role="alert" class="mb-4 text-red-600">{{ errorMessage }}</p>
+        <p v-if="errorMessage && !showModal && !couponToDelete" role="alert" class="mb-4 text-red-600">{{ errorMessage }}</p>
         <p v-if="!discountCodes.length" class="mb-4 text-gray-600">No coupons yet. Create a code and set the percentage off to get started.</p>
         <Table :headers="discountCodeHeaders" :items="discountCodeRows" :total-items="discountCodes.length">
             <template #actions="{ item }">
@@ -23,7 +23,8 @@
                         Edit
                     </button>
                     <button
-                        @click="deleteDiscountCode(item.id)"
+                        type="button"
+                        @click="openDeleteModal(item)"
                         class="text-red-500 hover:text-red-700"
                     >
                         Delete
@@ -53,6 +54,18 @@
                 @cancel="closeModal"
             />
         </Modal>
+
+        <Modal :show="Boolean(couponToDelete)" @close="closeDeleteModal">
+            <template #header>Delete coupon</template>
+            <p>Delete coupon <strong>{{ couponToDelete?.code }}</strong>?</p>
+            <p v-if="errorMessage" role="alert" class="mt-3 text-red-600">{{ errorMessage }}</p>
+            <template #footer>
+                <button type="button" :disabled="deleting" class="rounded px-4 py-2" @click="closeDeleteModal">Cancel</button>
+                <button type="button" :disabled="deleting" class="rounded bg-red-700 px-4 py-2 font-semibold text-white disabled:opacity-50" @click="deleteDiscountCode">
+                    {{ deleting ? "Deleting…" : "Delete coupon" }}
+                </button>
+            </template>
+        </Modal>
     </div>
 </template>
 
@@ -77,6 +90,8 @@ const categories = computed(() => {
 const showModal = ref(false);
 const editingDiscountCode = ref(null);
 const saving = ref(false);
+const couponToDelete = ref(null);
+const deleting = ref(false);
 const errorMessage = ref("");
 
 const discountCodeHeaders = ref([
@@ -148,16 +163,37 @@ async function saveDiscountCode(discountCodeData) {
     }
 }
 
-async function deleteDiscountCode(discountCodeId) {
-    if (!confirm("Are you sure you want to delete this discount code?")) return;
+function openDeleteModal(coupon) {
+    errorMessage.value = "";
+    couponToDelete.value = coupon;
+}
+
+function closeDeleteModal() {
+    if (deleting.value) return;
+    couponToDelete.value = null;
+    errorMessage.value = "";
+}
+
+async function deleteDiscountCode() {
+    if (!couponToDelete.value || deleting.value) return;
+    const { id } = couponToDelete.value;
+    deleting.value = true;
+    errorMessage.value = "";
 
     try {
-        await axios.delete(`/discountcodes/${discountCodeId}`);
-        await fetchDiscountCodes();
+        await axios.delete(`/discountcodes/${id}`);
     } catch (error) {
-        console.error("Error deleting discount code:", error);
-        errorMessage.value = error.response?.data?.error || "Could not delete coupon. Please try again.";
+        if (error.response?.status !== 404 || error.response?.data?.message !== "Discount code not found") {
+            console.error("Error deleting discount code:", error);
+            errorMessage.value = error.response?.data?.error || "Could not delete coupon. Please try again.";
+            return;
+        }
+    } finally {
+        deleting.value = false;
     }
+
+    discountCodes.value = discountCodes.value.filter((coupon) => coupon.id !== id);
+    closeDeleteModal();
 }
 
 function closeModal() {

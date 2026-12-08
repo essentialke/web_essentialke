@@ -141,7 +141,7 @@ onBeforeUnmount(() => {
     <div class="home">
         <p class="sr-only" role="status">{{ isLoading ? "Loading the shop..." : "Shop loaded." }}</p>
         <HeroSkeleton v-if="loading.hero" />
-        <HeroSection v-else :content="heroContent" />
+        <HeroSection v-else :content="heroContent" cta-destination="/#bestsellers" />
         <div class="homepage-flow">
             <section class="category-section" aria-labelledby="category-heading" :aria-busy="categoryLoading">
                 <div class="compact-heading">
@@ -168,7 +168,7 @@ onBeforeUnmount(() => {
                 </div>
             </section>
 
-            <FeaturedProductsSection :loading="bestSellersLoading" :products="displayedBestSellers" kicker="Popular picks" title="Bestsellers" :limit="4" />
+            <FeaturedProductsSection id="bestsellers" :loading="bestSellersLoading" :products="displayedBestSellers" kicker="Popular picks" title="Bestsellers" :limit="4" />
 
             <FeaturedProductsSection :loading="loading.products" :products="latestProducts" kicker="Latest uploads" title="New Arrivals" :limit="4" secondary />
 
