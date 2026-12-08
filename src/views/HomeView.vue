@@ -11,7 +11,6 @@ import { collectionCategories, copyDefaultCategories, storefrontProductCategorie
 const latestProducts = ref([]);
 const bestSellers = ref([]);
 const catalogProducts = ref([]);
-const availableCategories = ref(new Set());
 const heroContent = ref(null);
 const testimonialsContent = ref(null);
 const catalogCategories = ref(copyDefaultCategories());
@@ -29,10 +28,7 @@ async function loadSection(key, url, apply, params) {
 onMounted(() => {
     loadSection('products', '/products', data => { latestProducts.value = data.products || []; }, { sortBy: 'createdAt', sortOrder: 'desc', page: 1, limit: 4, view: 'cards', includeTotal: false });
     loadSection('featured', '/products', data => { bestSellers.value = data.products || []; }, { featured: true, page: 1, limit: 4, view: 'cards', includeTotal: false });
-    loadSection('catalog', '/products', data => {
-        catalogProducts.value = data.products || [];
-        availableCategories.value = new Set(data.availableCategories || []);
-    }, { page: 1, limit: 50, view: 'cards', includeTotal: false, minQuantityShop: 0, includeAvailableCategories: true });
+    loadSection('catalog', '/products', data => { catalogProducts.value = data.products || []; }, { page: 1, limit: 50, view: 'cards', includeTotal: false });
     loadSection('hero', '/contents/hero', data => { heroContent.value = data.content || null; });
     loadSection('testimonials', '/contents/testimonials', data => { testimonialsContent.value = data.content || null; });
     loadSection('categories', '/contents/categories', data => { catalogCategories.value = data.content?.categories || copyDefaultCategories(); });
@@ -49,8 +45,7 @@ const matchingProduct = (label, index = 0) => {
         `${product.category || ""} ${product.title || ""}`.toLowerCase().includes(needle),
     ) || catalogProducts.value[index % Math.max(catalogProducts.value.length, 1)];
 };
-const productCategories = computed(() => storefrontProductCategories(catalogCategories.value));
-const categoryTiles = computed(() => productCategories.value.filter(({ name }) => availableCategories.value.has(name)).map((category, index) => ({
+const categoryTiles = computed(() => storefrontProductCategories(catalogCategories.value).map((category, index) => ({
     id: category.id,
     name: category.name,
     image: category.featuredImage || productImage(matchingProduct(category.name || "", index)),
@@ -155,22 +150,21 @@ onBeforeUnmount(() => {
                 </div>
                 <div class="category-rail">
                     <div v-if="categoryLoading" class="category-row skeleton-categories" aria-hidden="true">
-                        <div v-for="category in productCategories" :key="category.id">
+                        <div v-for="category in categoryTiles" :key="category.id">
                             <SkeletonBlock class="category-image" />
                             <SkeletonBlock class="category-label-skeleton" />
                         </div>
                     </div>
-                    <template v-else-if="categoryTiles.length">
+                    <template v-else>
                         <button v-if="canScrollCategoryLeft" class="category-arrow category-arrow-left" type="button" aria-label="Scroll categories left" @click="scrollCategories(-1)">‹</button>
                         <nav ref="categoryRowRef" class="category-row" aria-label="Shop by category" @scroll="updateCategoryScrollState">
-                            <RouterLink v-for="category in categoryTiles" :key="category.id" :to="{ path: '/products', query: { category: category.name } }">
+                            <RouterLink v-for="category in categoryTiles" :key="category.name" :to="{ path: '/products', query: { category: category.name } }">
                                 <span class="category-image"><img v-if="category.image" :src="resolveAssetUrl(category.image, { width: 320 })" :srcset="createImageSrcSet(category.image, [160, 240, 320])" sizes="132px" alt="" loading="lazy" /></span>
                                 <span>{{ category.name }}</span>
                             </RouterLink>
                         </nav>
                         <button v-if="canScrollCategoryRight" class="category-arrow category-arrow-right" type="button" aria-label="Scroll categories right" @click="scrollCategories(1)">›</button>
                     </template>
-                    <RouterLink v-else to="/products">Browse all products</RouterLink>
                 </div>
             </section>
 
