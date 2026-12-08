@@ -226,6 +226,8 @@ function selectCategory(categoryName) {
     closeMobileFilter();
 }
 
+const categoryHref = (name) => `/products?${new URLSearchParams({ category: name })}`;
+
 // Function to apply a filter change and close mobile panel
 async function applyFilterAndClose() {
     await handleFilterChange();
@@ -510,7 +512,7 @@ watch(
                                 <a
                                     v-for="category in categories"
                                     :key="category.id"
-                                    :href="`/products?${new URLSearchParams({ category: category.name })}`"
+                                    :href="categoryHref(category.name)"
                                     @click.left.exact.prevent="selectCategory(category.name)"
                                     :class="[
                                         'category-link',
